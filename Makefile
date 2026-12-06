@@ -16,7 +16,7 @@ $(EXECUTABLE): $(OBJECTS)
 	$(CC) $(OBJECTS) -o $@
 
 $(SERVER_EXECUTABLE): $(SERVER_OBJECTS)
-	$(CC) $(SERVER_OBJECTS) -o $@
+	$(CC) $(SERVER_OBJECTS) -o $@ -lm
 
 .c.o: 
 	$(CC) $(CFLAGS) $< -o $@

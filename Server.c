@@ -17,6 +17,7 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <time.h>
+#include <math.h>
 
 // define some constants 
 #define MAX 256
@@ -28,7 +29,7 @@
 
 struct sockaddr_in server_addr, client_addr;
 int mysock, csock, r, len, n;
-static double balance = 0;
+static double balance;
 
 int server_init();
 void print_info(char *account_number, char *action, double amount);
@@ -79,13 +80,25 @@ int main (void)
     }
     else
     {
-      if(strcmp(action, "withdraw") == 0)
-      { 
-        strcat(action, "al");
-      }
-      print_info(account_number, action, amount);
       char temp[MAX];
-      snprintf(temp, sizeof temp, "%s of $%.2f successful. New balance: $%.2f", action, amount, balance);
+
+      if (amount_str == NULL || *end != '\0' || !isfinite(amount) || amount < 0)
+      {
+          snprintf(temp, sizeof temp, "Invalid amount");
+      }
+      else if (strcmp(action, "withdraw") == 0 && amount > balance)
+      {
+          snprintf(temp, sizeof temp, "Withdrawal unsuccessful: Insufficient funds");
+      }
+      else
+      {
+        if (strcmp(action, "withdraw") == 0)
+        {
+          action = "withdrawal";
+        }
+        print_info(account_number, action, amount);
+        snprintf(temp, sizeof temp, "%s of $%.2f successful. New balance: $%.2f", action, amount, balance);
+      } 
       snprintf(line, sizeof line, "%s", temp);
       // write back to client
       n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
@@ -102,6 +115,7 @@ void print_info(char *account_number, char *action, double amount)
   printf("%s", ctime(&current_time));
   if(strcmp(action, "withdrawal") == 0)
   {
+    
     balance += WITHDRAW * amount;
     printf("   - Account: %s - %s of $%.2f successful. New balance: $%.2f\n", account_number, action, amount, balance);
   }
@@ -134,4 +148,5 @@ int server_init()
   printf("server is listening  ...\n");
   listen(mysock, 5); // queue length of 5
   printf("server init done\n");
+  return 0;
 }
