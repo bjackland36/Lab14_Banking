@@ -1,12 +1,13 @@
 /**********************************************
 *  Filename: Client.c
-*  Description: Basic TCP comms
+*  Description: This program connects to the bank server over TCP and asks
+*     the user for their account number. It sends deposit, withdrawal, and
+*     balance requests to the server and prints the response.
 *  Author: Blake Ackland
 *  Date: 12/5/2026
-*  Description: 
-*  Note: gcc -o Client Client.c
-*        ./Client
-*        ./Server
+*  Note: gcc -o client Client.c
+*        ./client
+*        ./server
 ***********************************************/  
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,7 +20,8 @@
 #include <unistd.h>
 
 // define some constants 
-#define MAX 256
+#define MAX 127
+#define BUFLEN 256
 #define SERVER_HOST "localhost"
 #define SERVER_IP "127.0.0.1" //"127.0.0.1" $hostname -I
 #define SERVER_PORT 1234
@@ -32,7 +34,7 @@ int client_init();
 int main (void)
 {
   char ans[MAX], action_amount[MAX];
-  char line[MAX] = "";
+  char line[BUFLEN] = "";
   char account_number[MAX] = "";
   char *action, *amount;
 

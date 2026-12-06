@@ -1,11 +1,13 @@
 /**********************************************
-*  Filename: TCP Server.c
-*  Description: Basic TCP comms
-*  Author: Bob Turney
-*  Date: 3/7/2024
-*  Note: gcc -o Server Server.c
-*        ./Client
-*        ./Server
+*  Filename: Server.c
+*  Description: This program listens for clients over TCP and handles
+*     deposits, withdrawals, and balance checks. It keeps track of each
+*     account's balance and prints transactions to the terminal.
+*  Author: Blake Ackland
+*  Date: 12/5/2026
+*  Note: gcc -o server Server.c
+*        ./client
+*        ./server
 ***********************************************/  
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,7 +30,8 @@
 #define WITHDRAW -1
 
 struct sockaddr_in server_addr, client_addr;
-int mysock, csock, r, len, n;
+int mysock, csock, r, n;
+socklen_t len;
 struct Account
 {
   char number[MAX];
