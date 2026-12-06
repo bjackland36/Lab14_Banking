@@ -29,10 +29,18 @@
 
 struct sockaddr_in server_addr, client_addr;
 int mysock, csock, r, len, n;
-static double balance;
+struct Account
+{
+  char number[MAX];
+  double balance;
+};
+ 
+static int account_count = 0;
+static struct Account accounts[MAX];
 
 int server_init();
-void print_info(char *account_number, char *action, double amount);
+struct Account *get_account(const char *account_number);
+void print_info(struct Account *account, char *action, double amount);
 
 int main (void)
 {
@@ -70,11 +78,26 @@ int main (void)
     {
       amount = strtod(amount_str, &end);
     }
+    struct Account *account = NULL;
+    if (account_number != NULL && action != NULL)
+    {
+      account = get_account(account_number);
+    }
     //Send back balance
-    if (strcmp(action, "balance") == 0)
+    if (account_number == NULL || action == NULL)
+    {
+      snprintf(line, sizeof line, "Invalid request");
+      n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
+    }
+    else if (account == NULL)
+    {
+      snprintf(line, sizeof line, "Account limit reached");
+      n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
+    }
+    else if (strcmp(action, "balance") == 0)
     {
       //line becomes balance
-      snprintf(line, sizeof line, "Current Balance: $%.2f", balance);
+      snprintf(line, sizeof line, "Current Balance: $%.2f", account->balance);
       // write back to client
       n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
     }
@@ -86,7 +109,7 @@ int main (void)
       {
           snprintf(temp, sizeof temp, "Invalid amount");
       }
-      else if (strcmp(action, "withdraw") == 0 && amount > balance)
+      else if (strcmp(action, "withdraw") == 0 && amount > account->balance)
       {
           snprintf(temp, sizeof temp, "Withdrawal unsuccessful: Insufficient funds");
       }
@@ -96,8 +119,8 @@ int main (void)
         {
           action = "withdrawal";
         }
-        print_info(account_number, action, amount);
-        snprintf(temp, sizeof temp, "%s of $%.2f successful. New balance: $%.2f", action, amount, balance);
+        print_info(account, action, amount);
+        snprintf(temp, sizeof temp, "%s of $%.2f successful. New balance: $%.2f", action, amount, account->balance);
       } 
       snprintf(line, sizeof line, "%s", temp);
       // write back to client
@@ -108,21 +131,41 @@ int main (void)
   return 0;
 }
 
+struct Account *get_account(const char *account_number)
+{
+  for (int i = 0; i < account_count; i++)
+  {
+    if (strcmp(accounts[i].number, account_number) == 0)
+    {
+      return &accounts[i];
+    }
+  }
+
+  if (account_count == MAX)
+  {
+    return NULL;
+  }
+
+  struct Account *account = &accounts[account_count++];
+  strcpy(account->number, account_number);
+  account->balance = 0.0;
+  return account;
+}
+
 //Transaction log
-void print_info(char *account_number, char *action, double amount)
+void print_info(struct Account *account, char *action, double amount)
 {
   time_t current_time = time(NULL);
   printf("%s", ctime(&current_time));
   if(strcmp(action, "withdrawal") == 0)
   {
-    
-    balance += WITHDRAW * amount;
-    printf("   - Account: %s - %s of $%.2f successful. New balance: $%.2f\n", account_number, action, amount, balance);
+    account->balance += WITHDRAW * amount;
+    printf("   - Account: %s - %s of $%.2f successful. New balance: $%.2f\n", account->number, action, amount, account->balance);
   }
   else if (strcmp(action, "deposit") == 0)
   {
-    balance += DEPOSIT * amount;
-    printf("   - Account: %s - %s of $%.2f successful. New balance: $%.2f\n", account_number, action, amount, balance);
+    account->balance += DEPOSIT * amount;
+    printf("   - Account: %s - %s of $%.2f successful. New balance: $%.2f\n", account->number, action, amount, account->balance);
   }
 }
 

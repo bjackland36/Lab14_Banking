@@ -54,14 +54,14 @@ int main (void)
   while (strcmp(line,"quit")) // processing loop
   {
     //Get action and amount
-    printf("Enter command (withdraw <amount>, deposit <amount>, balance, quit): ");
+    printf("Enter command (withdraw <amount>, deposit <amount>, balance, exit): ");
     bzero(action_amount, MAX);
     if ((strcmp(fgets(action_amount, MAX, stdin), "\n") != 0))
     {
       action = strtok(action_amount, " ,\t\r\n");
       amount = strtok(NULL, " ,\t\r\n");
 
-      if (action != NULL && strcmp(action, "quit") == 0)
+      if (action != NULL && strcmp(action, "exit") == 0)
       {
         return 0;
       }
