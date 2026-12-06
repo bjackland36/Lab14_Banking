@@ -1,0 +1,123 @@
+/**********************************************
+*  Filename: Client.c
+*  Description: Basic TCP comms
+*  Author: Blake Ackland
+*  Date: 12/5/2026
+*  Description: 
+*  Note: gcc -o Client Client.c
+*        ./Client
+*        ./Server
+***********************************************/  
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <netdb.h>
+#include <netinet/ip.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+
+// define some constants 
+#define MAX 256
+#define SERVER_HOST "localhost"
+#define SERVER_IP "127.0.0.1" //"127.0.0.1" $hostname -I
+#define SERVER_PORT 1234
+
+struct sockaddr_in server_addr;
+int sock, r, n;
+
+int client_init();
+
+int main (void)
+{
+  char ans[MAX], action_amount[MAX];
+  char line[MAX] = "";
+  char account_number[MAX] = "";
+  char *action, *amount;
+
+  client_init();
+  
+  //Get account number
+  while(strcmp(account_number, "\n") == 0 || strcmp(account_number, "") == 0 || strcmp(account_number, " ") == 0)
+  {
+    printf("Enter account number: ");
+    bzero(account_number, MAX);
+    fgets(account_number, MAX, stdin);
+    account_number[strlen(account_number)-1] = 0; //remove the \n
+    if (strcmp(account_number, "\n") == 0 || strcmp(account_number, "") == 0 || strcmp(account_number, " ") == 0)
+    {
+      printf("Please enter a valid account number\n");
+    }
+  }
+
+  while (strcmp(line,"quit")) // processing loop
+  {
+    //Get action and amount
+    printf("Enter command (withdraw <amount>, deposit <amount>, balance, quit): ");
+    bzero(action_amount, MAX);
+    if ((strcmp(fgets(action_amount, MAX, stdin), "\n") != 0))
+    {
+      action = strtok(action_amount, " ,\t\r\n");
+      amount = strtok(NULL, " ,\t\r\n");
+
+      if (strcmp(action, "quit") == 0)
+      {
+        return 0;
+      }
+
+      if (strcmp(action, "balance") == 0)
+      {
+        strcpy(line, "balance");
+      }
+
+      else if(action == NULL || amount == NULL)
+      {
+        printf("Invalid format, please try again\n");
+      }
+
+      else
+      {
+        snprintf(line, sizeof line, "%s %s %s", account_number, action, amount);
+      }
+      if (action != NULL && (amount != NULL || strcmp(action, "balance") == 0))
+      {
+          n = write(sock, line, MAX);
+          printf("client wrote %s\n", line);
+          n = read(sock, ans, MAX);
+          printf("client read %s\n", ans);
+      }
+    }
+    else 
+    {
+      printf("Invalid format, please try again\n");
+    }
+  }
+  return 0;
+}
+
+int client_init()
+{
+  printf("create stream socket\n");
+  sock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+  if (sock < 0)
+  {
+    printf("socket call failed\n");
+  }
+  printf("fill server address with host IP and Port number\n");
+  server_addr.sin_family = AF_INET;
+  inet_pton(AF_INET, SERVER_IP, &server_addr.sin_addr);
+  //server_addr.sin_addr.s_addr = htonl(INADDR_ANY);//**********
+  server_addr.sin_port = htons(SERVER_PORT);
+  printf("connect to server\n");
+  r = connect(sock, (struct sockaddr*)&server_addr, sizeof(server_addr));
+  if (r<0)
+  {
+    printf("connect failed\n");
+  }
+  printf("connected ok  ...\n");
+  
+  printf("client init done\n");
+
+  return 0;
+}
