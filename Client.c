@@ -98,26 +98,26 @@ int main (void)
 
 int client_init()
 {
-  printf("create stream socket\n");
+  //printf("create stream socket\n");
   sock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
   if (sock < 0)
   {
     printf("socket call failed\n");
   }
-  printf("fill server address with host IP and Port number\n");
+  //printf("fill server address with host IP and Port number\n");
   server_addr.sin_family = AF_INET;
   inet_pton(AF_INET, SERVER_IP, &server_addr.sin_addr);
   //server_addr.sin_addr.s_addr = htonl(INADDR_ANY);//**********
   server_addr.sin_port = htons(SERVER_PORT);
-  printf("connect to server\n");
+  //printf("connect to server\n");
   r = connect(sock, (struct sockaddr*)&server_addr, sizeof(server_addr));
   if (r<0)
   {
     printf("connect failed\n");
   }
-  printf("connected ok  ...\n");
+ // printf("connected ok  ...\n");
   
-  printf("client init done\n");
+  //printf("client init done\n");
 
   return 0;
 }

@@ -34,7 +34,7 @@ struct Account
   char number[MAX];
   double balance;
 };
- 
+
 static int account_count = 0;
 static struct Account accounts[MAX];
 
@@ -171,25 +171,25 @@ void print_info(struct Account *account, char *action, double amount)
 
 int server_init()
 {
-  printf("create stream socket\n");
+  //printf("create stream socket\n");
   mysock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
   if (mysock < 0)
   {
     printf("socket call failed\n");
   }
-  printf("fill server address with host IP and Port number\n");
+  //printf("fill server address with host IP and Port number\n");
   server_addr.sin_family = AF_INET;
   //inet_pton(AF_INET, SERVER_IP, &server_addr.sin_addr);
   server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
   server_addr.sin_port = htons(SERVER_PORT);
-  printf("bind the socket\n");
+  //printf("bind the socket\n");
   r = bind(mysock, (struct sockaddr*)&server_addr, sizeof(server_addr));
   if (r<0)
   {
     printf("bind failed\n");
   }
-  printf("server is listening  ...\n");
+  printf("Server is listening on port %d\n", SERVER_PORT);
   listen(mysock, 5); // queue length of 5
-  printf("server init done\n");
+  //printf("server init done\n");
   return 0;
 }
