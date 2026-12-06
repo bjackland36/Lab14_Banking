@@ -20,10 +20,9 @@ This project uses TCP to let a user deposit money, withdraw money, and check the
 
 To build both programs in Ubuntu, type 'make' in the project directory. To build without the Makefile, run:
 
-'''bash
 gcc -Wall Client.c -o client
+
 gcc -Wall Server.c -o server -lm
-'''
 
 To remove the '.d' and '.o' files and both executables, type 'make clean'.
 
