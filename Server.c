@@ -22,19 +22,22 @@
 #define MAX 256
 #define SERVER_HOST "localhost"
 #define SERVER_IP "127.0.0.1" //"127.0.0.1" $hostname -I
-#define BUFLEN 256
 #define SERVER_PORT 1234
+#define DEPOSIT 1
+#define WITHDRAW -1
 
-char line[BUFLEN];
 struct sockaddr_in server_addr, client_addr;
 int mysock, csock, r, len, n;
+static double balance = 0;
 
 int server_init();
-void print_info(int account_number, char *action, double amount, double balance);
+void print_info(char *account_number, char *action, double amount);
 
 int main (void)
 {
   char line[MAX];
+  char *account_number, *action, *end, *amount_str;
+  double amount;
   server_init();
   while (1) //Try to accept a client request
   {
@@ -59,24 +62,54 @@ int main (void)
       close(csock);
       break;
     }
-    // show the string
-    printf("server read %s\n", line);
-    // write back to client
-    //n = write(csock, line, MAX);
-    n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
-    printf("server wrote %s\n", line);
-    if (!strcmp(line,"quit")) return 0;
+    account_number = strtok(line, " ,\t\r\n");
+    action = strtok(NULL, " ,\t\r\n");
+    amount_str = strtok(NULL, " ,\t\r\n");
+    if (amount_str != NULL)
+    {
+      amount = strtod(amount_str, &end);
+    }
+    //Send back balance
+    if (strcmp(action, "balance") == 0)
+    {
+      //line becomes balance
+      snprintf(line, sizeof line, "Current Balance: $%.2f", balance);
+      // write back to client
+      n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
+    }
+    else
+    {
+      if(strcmp(action, "withdraw") == 0)
+      { 
+        strcat(action, "al");
+      }
+      print_info(account_number, action, amount);
+      char temp[MAX];
+      snprintf(temp, sizeof temp, "%s of $%.2f successful. New balance: $%.2f", action, amount, balance);
+      snprintf(line, sizeof line, "%s", temp);
+      // write back to client
+      n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
+    }
   }
   }
   return 0;
 }
 
 //Transaction log
-void print_info(int account_number, char *action, double amount, double balance)
+void print_info(char *account_number, char *action, double amount)
 {
   time_t current_time = time(NULL);
   printf("%s", ctime(&current_time));
-  printf("\t- Account: %d - %s of $%.2f successful. New balance: $%.2f\n", account_number, action, amount, balance);
+  if(strcmp(action, "withdrawal") == 0)
+  {
+    balance += WITHDRAW * amount;
+    printf("   - Account: %s - %s of $%.2f successful. New balance: $%.2f\n", account_number, action, amount, balance);
+  }
+  else if (strcmp(action, "deposit") == 0)
+  {
+    balance += DEPOSIT * amount;
+    printf("   - Account: %s - %s of $%.2f successful. New balance: $%.2f\n", account_number, action, amount, balance);
+  }
 }
 
 int server_init()
@@ -92,7 +125,7 @@ int server_init()
   //inet_pton(AF_INET, SERVER_IP, &server_addr.sin_addr);
   server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
   server_addr.sin_port = htons(SERVER_PORT);
-  printf("bind the socket");
+  printf("bind the socket\n");
   r = bind(mysock, (struct sockaddr*)&server_addr, sizeof(server_addr));
   if (r<0)
   {

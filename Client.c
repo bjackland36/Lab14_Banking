@@ -61,18 +61,19 @@ int main (void)
       action = strtok(action_amount, " ,\t\r\n");
       amount = strtok(NULL, " ,\t\r\n");
 
-      if (strcmp(action, "quit") == 0)
+      if (action != NULL && strcmp(action, "quit") == 0)
       {
         return 0;
       }
 
-      if (strcmp(action, "balance") == 0)
+      if (action != NULL && strcmp(action, "balance") == 0 && amount == NULL)
       {
-        strcpy(line, "balance");
+        snprintf(line, sizeof line, "%s %s", account_number, action);
       }
 
-      else if(action == NULL || amount == NULL)
+      else if (action == NULL || amount == NULL || (strcmp(action, "withdraw") != 0 && strcmp(action, "deposit") != 0))
       {
+        line[0] = '\0';
         printf("Invalid format, please try again\n");
       }
 
@@ -80,12 +81,11 @@ int main (void)
       {
         snprintf(line, sizeof line, "%s %s %s", account_number, action, amount);
       }
-      if (action != NULL && (amount != NULL || strcmp(action, "balance") == 0))
+      if (line[0] != '\0')
       {
           n = write(sock, line, MAX);
-          printf("client wrote %s\n", line);
           n = read(sock, ans, MAX);
-          printf("client read %s\n", ans);
+          printf("Server response: %s\n", ans);
       }
     }
     else 
