@@ -26,18 +26,22 @@
 #define SERVER_IP "127.0.0.1" //"127.0.0.1" $hostname -I
 #define SERVER_PORT 1234
 
+//Declare variables
 struct sockaddr_in server_addr;
 int sock, r, n;
 
+//Declare functions
 int client_init();
 
 int main (void)
 {
+  //Declare variables
   char ans[MAX], action_amount[MAX];
   char line[BUFLEN] = "";
   char account_number[MAX] = "";
   char *action, *amount;
 
+  //Initialize client
   client_init();
   
   //Get account number
@@ -47,6 +51,7 @@ int main (void)
     bzero(account_number, MAX);
     fgets(account_number, MAX, stdin);
     account_number[strlen(account_number)-1] = 0; //remove the \n
+    //Loop until account number is appropriate format
     if (strcmp(account_number, "\n") == 0 || strcmp(account_number, "") == 0 || strcmp(account_number, " ") == 0)
     {
       printf("Please enter a valid account number\n");
@@ -58,16 +63,20 @@ int main (void)
     //Get action and amount
     printf("Enter command (withdraw <amount>, deposit <amount>, balance, exit): ");
     bzero(action_amount, MAX);
+    //Check for proper format
     if ((strcmp(fgets(action_amount, MAX, stdin), "\n") != 0))
     {
+      //Tokenize to action and amount
       action = strtok(action_amount, " ,\t\r\n");
       amount = strtok(NULL, " ,\t\r\n");
 
+      //exit upon request
       if (action != NULL && strcmp(action, "exit") == 0)
       {
         return 0;
       }
 
+      //make line format "123 balance" if balance is requested
       if (action != NULL && strcmp(action, "balance") == 0 && amount == NULL)
       {
         snprintf(line, sizeof line, "%s %s", account_number, action);
@@ -79,12 +88,14 @@ int main (void)
         printf("Invalid format, please try again\n");
       }
 
+      //otherwise make line format "123 withdraw 12.55"
       else
       {
         snprintf(line, sizeof line, "%s %s %s", account_number, action, amount);
       }
       if (line[0] != '\0')
       {
+        //Write to server and read back server response
           n = write(sock, line, MAX);
           n = read(sock, ans, MAX);
           printf("Server response: %s\n", ans);
@@ -98,6 +109,7 @@ int main (void)
   return 0;
 }
 
+//Client initialization
 int client_init()
 {
   //printf("create stream socket\n");
