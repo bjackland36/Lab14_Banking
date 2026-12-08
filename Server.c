@@ -8,7 +8,7 @@
 *  Note: gcc -o server Server.c
 *        ./client
 *        ./server
-***********************************************/  
+***********************************************/
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,7 +21,7 @@
 #include <time.h>
 #include <math.h>
 
-// define some constants 
+// define some constants
 #define MAX 256
 #define SERVER_HOST "localhost"
 #define SERVER_IP "127.0.0.1" //"127.0.0.1" $hostname -I
@@ -29,7 +29,7 @@
 #define DEPOSIT 1
 #define WITHDRAW -1
 
-//declare variables
+// Declare variables
 struct sockaddr_in server_addr, client_addr;
 int mysock, csock, r, n;
 socklen_t len;
@@ -38,24 +38,25 @@ struct Account
   char number[MAX];
   double balance;
 };
+
 static int account_count = 0;
 static struct Account accounts[MAX];
 
-//Declare functions
+// Declare functions
 int server_init();
 struct Account *get_account(const char *account_number);
 void print_info(struct Account *account, char *action, double amount);
 
 int main (void)
 {
-  //Declare function variables
+  // Declare function variables
   char line[MAX];
   char *account_number, *action, *end, *amount_str;
   double amount;
 
-  //Initialize server
+  // Initialize server
   server_init();
-  while (1) //Try to accept a client request
+  while (1) // Try to accept a client request
   {
     printf("server: accepting new connection ...\n");
     len = sizeof(client_addr);
@@ -68,93 +69,94 @@ int main (void)
     //printf("Client: IP= %s port=%d", inet_ntoa(client_addr.sin_addr.s_addr), ntohs(client_addr.sin_port));
     printf("Client: IP= %s port=%d \n", inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port));
   
-  //Enter infinite loop
-  while(1)
-  {
-    //n = read(csock, line, MAX);
-    //Get line from server
-    n = recvfrom(csock, line, MAX, 0, NULL, NULL);
-    //Print error if client unresponsive
-    if (n == 0)
+    // Enter infinite loop
+    while(1)
     {
-      printf("server client died, server loops\n");
-      close(csock);
-      break;
-    }
+      //n = read(csock, line, MAX);
+      // Get line from server
+      n = recvfrom(csock, line, MAX, 0, NULL, NULL);
+      // Print error if client unresponsive
+      if (n == 0)
+      {
+        printf("server client died, server loops\n");
+        close(csock);
+        break;
+      }
 
-    //Tokenize line for format "123 deposit 7.77" or "123 balance"
-    account_number = strtok(line, " ,\t\r\n");
-    action = strtok(NULL, " ,\t\r\n");
-    amount_str = strtok(NULL, " ,\t\r\n");
-    //Turn amount to double if 3rd token is present
-    if (amount_str != NULL)
-    {
-      amount = strtod(amount_str, &end);
-    }
-    struct Account *account = NULL;
-    //Get account based on account number
-    if (account_number != NULL && action != NULL)
-    {
-      account = get_account(account_number);
-    }
-    //Print error if format incorrect
-    if (account_number == NULL || action == NULL)
-    {
-      snprintf(line, sizeof line, "Invalid request");
-      n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
-    }
-    //Print error if too many accounts
-    else if (account == NULL)
-    {
-      snprintf(line, sizeof line, "Account limit reached");
-      n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
-    }
-    //send back balance if requested
-    else if (strcmp(action, "balance") == 0)
-    {
-      //line becomes balance
-      snprintf(line, sizeof line, "Current Balance: $%.2f", account->balance);
-      // write back to client
-      n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
-    }
-    //Otherwise withdraw or deposit money and send back confirmation
-    else
-    {
-      char temp[MAX];
-      if (amount_str == NULL || *end != '\0' || !isfinite(amount) || amount < 0)
+      // Tokenize line for format "123 deposit 7.77" or "123 balance"
+      account_number = strtok(line, " ,\t\r\n");
+      action = strtok(NULL, " ,\t\r\n");
+      amount_str = strtok(NULL, " ,\t\r\n");
+      // Turn amount to double if 3rd token is present
+      if (amount_str != NULL)
       {
-          snprintf(temp, sizeof temp, "Invalid amount");
+        amount = strtod(amount_str, &end);
       }
-      //Error if overdraft
-      else if (strcmp(action, "withdraw") == 0 && amount > account->balance)
+      struct Account *account = NULL;
+      // Get account based on account number
+      if (account_number != NULL && action != NULL)
       {
-          snprintf(temp, sizeof temp, "Withdrawal unsuccessful: Insufficient funds");
+        account = get_account(account_number);
       }
+      // Print error if format incorrect
+      if (account_number == NULL || action == NULL)
+      {
+        snprintf(line, sizeof line, "Invalid request");
+        n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
+      }
+      // Print error if too many accounts
+      else if (account == NULL)
+      {
+        snprintf(line, sizeof line, "Account limit reached");
+        n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
+      }
+      // Send back balance if requested
+      else if (strcmp(action, "balance") == 0)
+      {
+        // line becomes balance
+        snprintf(line, sizeof line, "Current Balance: $%.2f", account->balance);
+        // Write back to client
+        n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
+      }
+      // Otherwise withdraw or deposit money and send back confirmation
       else
       {
-        //change action for printinfo
-        if (strcmp(action, "withdraw") == 0)
+        char temp[MAX];
+
+        if (amount_str == NULL || *end != '\0' || !isfinite(amount) || amount < 0)
         {
-          action = "withdrawal";
+            snprintf(temp, sizeof temp, "Invalid amount");
         }
-        //Print info to server
-        print_info(account, action, amount);
-        //create confirmation for client
-        snprintf(temp, sizeof temp, "%s of $%.2f successful. New balance: $%.2f", action, amount, account->balance);
-      } 
-      snprintf(line, sizeof line, "%s", temp);
-      // write back to client
-      n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
+        // Error if overdraft
+        else if (strcmp(action, "withdraw") == 0 && amount > account->balance)
+        {
+            snprintf(temp, sizeof temp, "Withdrawal unsuccessful: Insufficient funds");
+        }
+        else
+        {
+          // Change action for print_info
+          if (strcmp(action, "withdraw") == 0)
+          {
+            action = "withdrawal";
+          }
+          // Print info to server
+          print_info(account, action, amount);
+          // Create confirmation for client
+          snprintf(temp, sizeof temp, "%s of $%.2f successful. New balance: $%.2f", action, amount, account->balance);
+        } 
+        snprintf(line, sizeof line, "%s", temp);
+        // Write back to client
+        n = sendto(csock, line, MAX, 0, (struct sockaddr *)&client_addr, sizeof(client_addr));
+      }
     }
-  }
   }
   return 0;
 }
 
-//Gets account information via a struct
+// Gets account information via a struct
 struct Account *get_account(const char *account_number)
 {
-  //Look through accounts in memory
+  // Look through accounts in memory
   for (int i = 0; i < account_count; i++)
   {
     if (strcmp(accounts[i].number, account_number) == 0)
@@ -174,7 +176,7 @@ struct Account *get_account(const char *account_number)
   return account;
 }
 
-//Transaction log
+// Transaction log
 void print_info(struct Account *account, char *action, double amount)
 {
   time_t current_time = time(NULL);
@@ -191,7 +193,7 @@ void print_info(struct Account *account, char *action, double amount)
   }
 }
 
-//Server initialization
+// Server initialization
 int server_init()
 {
   //printf("create stream socket\n");
